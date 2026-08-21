@@ -1,6 +1,6 @@
 ---
 name: websitescreenshot-skill
-description: Capture full-page or viewport screenshots and scrolling videos of any public URL using the WebsiteScreenshot.online API. Trigger this skill whenever the user asks to take a screenshot of a website, capture a page, record a website video, generate a GIF of a page, or otherwise wants visual output of a URL. Produces a public image/video URL (24 h TTL) that you can inline in chat.
+description: Capture full-page or viewport screenshots and scrolling videos of any public URL using the WebsiteScreenshot.online API. Trigger this skill whenever the user asks to take a screenshot of a website, capture a page, record a website video, generate a GIF of a page, or otherwise wants visual output of a URL. Produces a public image/video URL (24 h TTL) that can be inlined in chat. Works with any AI assistant that supports the open Agent Skills spec (Claude Code, Cursor, Cline, OpenAI Codex CLI, Gemini CLI, Roo Code, Zed AI).
 metadata:
   author: Crownbyte LTD
   version: 1.0.0
@@ -11,9 +11,14 @@ metadata:
 
 # WebsiteScreenshot.online Skill
 
-This skill lets Claude take real screenshots and scrolling videos of public
-websites by calling the public
-[WebsiteScreenshot.online](https://websitescreenshot.online) REST API.
+This skill lets the AI assistant take real screenshots and scrolling videos of
+public websites by calling the
+[WebsiteScreenshot.online](https://websitescreenshot.online) REST API. It follows
+the open [Agent Skills spec](https://agentskills.io) — a `SKILL.md` with YAML
+frontmatter — so it works with any AI tool that implements that spec
+(Claude Code, Cursor, Cline, OpenAI Codex CLI, Gemini CLI, Roo Code, Zed AI).
+Tools that don't yet support the spec can load this file as a plain instruction
+document (see `README.md` for per-tool install instructions).
 
 The skill exposes three commands: **take_screenshot**, **record_website_video**,
 and **check_video_status**. All commands return **public URLs** (24 h TTL) that
@@ -151,7 +156,7 @@ Async success:
 
 ---
 
-## Implementation steps for Claude
+## Implementation steps
 
 When the skill fires, follow these steps:
 

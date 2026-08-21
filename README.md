@@ -1,92 +1,173 @@
-# Claude Skill — WebsiteScreenshot.online
+# WebsiteScreenshot.online Skill
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-skill-blueviolet.svg)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blueviolet.svg)](https://agentskills.io)
+[![MCP](https://img.shields.io/badge/MCP-server%20available-purple.svg)](https://github.com/Website-Screenshot-Online/mcp-screenshot-server)
 
-This repository hosts a [Claude Code Skill](https://docs.claude.com/en/docs/claude-code/skills)
-that lets Claude **take real website screenshots and record videos of any public URL**
-by calling the public [WebsiteScreenshot.online](https://websitescreenshot.online) API.
+A model-agnostic **Skill** that lets any modern AI assistant **take real
+website screenshots and record scrolling videos of any public URL** by calling
+the [WebsiteScreenshot.online](https://websitescreenshot.online) REST API.
 
-When the skill is installed, Claude automatically discovers it and uses it whenever
-a screenshot or video would help answer the user's request — no slash command
-required.
+When installed, the assistant automatically discovers the skill and uses it
+whenever a screenshot or video would help answer the user's request — no slash
+command required.
 
----
+| Trigger                                                                                    | Action                              |
+| ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| "Take a screenshot of https://stripe.com"                                                 | `take_screenshot`                   |
+| "Screenshot the landing page in PDF format at full size"                                  | `take_screenshot` (full+PDF)        |
+| "Record a video of https://linear.app scrolling to the bottom"                            | `record_website_video`              |
+| "Capture an animated GIF of https://news.ycombinator.com"                                 | `record_website_video` (gif)        |
+| "Show me what https://example.com looks like on mobile"                                   | `take_screenshot` (375×812)         |
 
-## What this skill does
-
-| Trigger (examples)                                                                                  | Action                              |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| "Take a screenshot of https://stripe.com"                                                           | Calls `take_screenshot`             |
-| "Screenshot the landing page in PDF format at full size"                                            | Calls `take_screenshot` (full+PDF)  |
-| "Record a video of https://linear.app scrolling to the bottom"                                      | Calls `record_website_video`        |
-| "Capture an animated GIF of https://news.ycombinator.com"                                           | Calls `record_website_video` (gif)  |
-| "Show me what https://example.com looks like on mobile"                                             | Calls `take_screenshot` (375×812)   |
-
-The skill returns **public image/video URLs** that Claude can inline into its
-reply, so the user sees the result directly in chat.
+The skill returns **public image/video URLs** that the assistant can inline
+into its reply so the user sees the result directly in chat.
 
 ---
 
-## 1. How to get an API key
+## Which AI tools does this work with?
+
+The Skill follows the open [Agent Skills spec](https://agentskills.io) — a
+SKILL.md with YAML frontmatter (`name`, `description`). Most modern AI coding
+tools already implement it; the rest fall back to `AGENTS.md` or our **MCP
+server** (universal compatibility).
+
+### ✅ Drop-in (no work — just clone into the right dir)
+
+| Tool                       | Install path                                  | Notes |
+| -------------------------- | --------------------------------------------- | ----- |
+| **Claude Code**            | `~/.claude/skills/websitescreenshot-skill/`   | First-class skill support |
+| **Cursor**                 | `~/.cursor/skills/websitescreenshot-skill/`   | Also reads `.agents/skills/`, `.claude/skills/`, `.codex/skills/` |
+| **Cline** (VS Code)        | `~/.cline/skills/websitescreenshot-skill/`    | Enable in Settings → Features → Skills |
+| **OpenAI Codex CLI**       | `~/.agents/skills/websitescreenshot-skill/`   | Standard Agent Skills spec |
+| **Gemini CLI**             | `~/.gemini/skills/websitescreenshot-skill/`   | Experimental flag must be enabled (see below) |
+| **Roo Code**               | `~/.roo/skills/websitescreenshot-skill/`      | Or `~/.agents/skills/` |
+| **Zed AI** (since v1.4.0)  | `~/.agents/skills/websitescreenshot-skill/`   | Also reads AGENTS.md |
+
+### ⚙️ One-time setup, then drop-in
+
+| Tool                  | Setup                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| **Gemini CLI**        | Enable the experimental flag in `~/.gemini/settings.json`:<br>`"experimental": { "skills": true }` |
+
+### 🪛 Wrapper required (copy the SKILL.md body into another file)
+
+| Tool                       | Wrap into                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| **Continue.dev**           | `.continuerules` with `name`/`version`/`description`/`always: false` frontmatter         |
+| **GitHub Copilot**         | `AGENTS.md` or `.github/copilot-instructions.md` (loses progressive disclosure)         |
+| **ChatGPT / Codex web**    | Zip + upload through claude.ai → Settings → Features (code execution required)          |
+| **Windsurf**               | `AGENTS.md` (always-on) or `.windsurf/rules/websitescreenshot.md` (scoped)              |
+| **JetBrains Junie**        | `.junie/guidelines.md` or `AGENTS.md`                                                    |
+
+### 🌐 Universal fallback — MCP server
+
+For any tool that supports [Model Context Protocol](https://modelcontextprotocol.io/)
+(Claude Desktop, Claude Code, Cursor, Cline, Continue, Zed, Windsurf, Gemini
+CLI, Codex CLI, …) you can also use the
+[**`mcp-screenshot-server`**](https://github.com/Website-Screenshot-Online/mcp-screenshot-server)
+which exposes the same three operations (`take_screenshot`,
+`record_website_video`, `check_video_status`) as MCP tools. See that repo for
+host-specific config snippets.
+
+---
+
+## 1. Get an API key
 
 The skill calls `https://websitescreenshot.online/api/v1/...`, which requires a
 Bearer API key.
 
-1. Go to **<https://websitescreenshot.online>** and sign up (free tier works).
+1. Sign up at <https://websitescreenshot.online> (free tier works).
 2. Open **Dashboard → API Keys**:
    `https://websitescreenshot.online/<your-locale>/dashboard/api-keys`
    (e.g. `/en/dashboard/api-keys`, `/zh-CN/dashboard/api-keys`).
 3. Click **Create new key**, give it a name, copy the token.
-   It looks like `ws_<64-hex-chars>` (e.g. `ws_replace_with_your_real_api_key`) and is shown **once**.
-4. The free plan includes a small monthly quota. Upgrade from
+   It looks like `ws_<64-hex-chars>` and is shown **once**.
+4. The free plan includes a small monthly quota. Upgrade at
    <https://websitescreenshot.online/pricing> if you need more.
 
-> The skill never logs the key. It is read from a local env var or passed
-> inline by Claude Code.
+> The skill never logs the key. It is read from a local env var.
 
 ---
 
-## 2. Installation
+## 2. Install
 
-### Option A — project-scoped (recommended)
+Pick the install command for your AI tool. Project-scoped keeps the skill
+confined to one repo; user-scoped makes it available everywhere.
 
-Inside the project where you want Claude to use screenshots:
+### Claude Code / Cursor / Cline / Roo / Zed / Codex CLI / Gemini CLI
 
 ```bash
-mkdir -p .claude/skills
-git clone https://github.com/<your-org>/claude-websitescreenshot-skill.git \
+# User-scoped (recommended — works across all your projects)
+git clone https://github.com/Website-Screenshot-Online/websitescreenshot-skill.git \
+  ~/.claude/skills/websitescreenshot-skill      # ← Claude Code
+
+# → For Cursor:        ~/.cursor/skills/websitescreenshot-skill
+# → For Cline:         ~/.cline/skills/websitescreenshot-skill
+# → For Codex CLI:     ~/.agents/skills/websitescreenshot-skill
+# → For Gemini CLI:    ~/.gemini/skills/websitescreenshot-skill
+# → For Roo Code:      ~/.roo/skills/websitescreenshot-skill
+# → For Zed AI:        ~/.agents/skills/websitescreenshot-skill
+
+# Project-scoped (committable so your team shares it)
+mkdir -p .claude/skills   # or .cursor/skills, .cline/skills, .agents/skills …
+git clone https://github.com/Website-Screenshot-Online/websitescreenshot-skill.git \
   .claude/skills/websitescreenshot-skill
 ```
 
-Claude Code auto-discovers any `SKILL.md` under `.claude/skills/**/`.
-
-### Option B — user-scoped (all your projects)
+### Windsurf
 
 ```bash
-mkdir -p ~/.claude/skills
-git clone https://github.com/<your-org>/claude-websitescreenshot-skill.git \
-  ~/.claude/skills/websitescreenshot-skill
+# Easiest: drop the SKILL.md body into a scoped rule
+mkdir -p .windsurf/rules
+cp ~/.claude/skills/websitescreenshot-skill/SKILL.md .windsurf/rules/websitescreenshot.md
 ```
 
-### Option C — direct copy
+### GitHub Copilot
 
 ```bash
-git clone https://github.com/<your-org>/claude-websitescreenshot-skill.git
-# Copy the single SKILL.md file anywhere Claude Code scans
-cp claude-websitescreenshot-skill/SKILL.md ~/.claude/skills/websitescreenshot-skill/SKILL.md
+# Append to your repo-level AGENTS.md (Copilot picks it up automatically)
+cat ~/.claude/skills/websitescreenshot-skill/SKILL.md >> AGENTS.md
+# …or put the whole body in .github/copilot-instructions.md for repo-wide application
 ```
+
+### Continue.dev
+
+Create `.continuerules` at your repo root:
+
+```yaml
+---
+name: websitescreenshot-skill
+version: 1.0.0
+description: Capture screenshots and videos of any public URL via the WebsiteScreenshot.online API.
+always: false
+---
+
+# Paste the body of SKILL.md here (everything after the frontmatter).
+```
+
+### JetBrains Junie
+
+```bash
+cp ~/.claude/skills/websitescreenshot-skill/SKILL.md .junie/guidelines.md
+# Junie reads .junie/guidelines.md by default; otherwise set the path in Settings.
+```
+
+### MCP server (any tool that supports MCP)
+
+See the dedicated repo: <https://github.com/Website-Screenshot-Online/mcp-screenshot-server>
+— gives you the same three operations as MCP tools with no SKILL.md needed.
 
 ---
 
 ## 3. Configure the API key
 
-The skill reads its credentials from environment variables. Claude Code looks at
-the environment of the shell that launched it, so any of these work:
+The skill reads its credentials from the environment of the AI process. The
+exact mechanism depends on the host:
 
 ```bash
 # One-off, current shell
-export SCREENSHOT_API_KEY="ws_replace_with_your_real_api_key"
+export SCREENSHOT_API_KEY="ws_<your-key>"
 
 # Persistent (zsh)
 echo 'export SCREENSHOT_API_KEY="ws_…"' >> ~/.zshrc
@@ -94,29 +175,29 @@ echo 'export SCREENSHOT_API_KEY="ws_…"' >> ~/.zshrc
 # Persistent (bash)
 echo 'export SCREENSHOT_API_KEY="ws_…"' >> ~/.bashrc
 
-# Per-project (Claude Code reads .env in the project root)
+# Per-project (Claude Code, Codex CLI, Gemini CLI all auto-read .env)
 cat >> .env <<'EOF'
-SCREENSHOT_API_KEY=ws_replace_with_your_real_api_key
+SCREENSHOT_API_KEY=ws_<your-key>
 EOF
 ```
 
-Optional overrides (all have sensible defaults):
+Optional overrides:
 
 | Variable                          | Default                              | Purpose                              |
 | --------------------------------- | ------------------------------------ | ------------------------------------ |
 | `SCREENSHOT_API_KEY`              | —                                    | **Required.** Bearer token           |
 | `SCREENSHOT_API_BASE`             | `https://websitescreenshot.online`   | Override for self-host / staging     |
-| `SCREENSHOT_REQUEST_TIMEOUT_MS`   | `60000`                              | Abort a request after N ms           |
+| `SCREENSHOT_REQUEST_TIMEOUT_MS`   | `60000`                              | Abort timeout (ms). Use `420000` for async videos |
 
-If `SCREENSHOT_API_KEY` is missing the skill will tell Claude to ask the user
-for it instead of failing silently.
+If the key is missing, the assistant will tell the user to set it rather than
+failing silently.
 
 ---
 
 ## 4. Usage
 
-Just ask Claude in plain English. The skill is auto-invoked when the request
-matches its description.
+Just ask your AI assistant in plain English. The skill is auto-invoked when
+the request matches its description.
 
 ```text
 Take a screenshot of https://stripe.com at 1440x900 and show it to me.
@@ -135,14 +216,14 @@ Compare the desktop and mobile views of https://example.com — send me two
 screenshots, one at 1920x1080 and one at 375x812.
 ```
 
-Claude will:
+The assistant will:
 
 1. Detect that a screenshot/video is needed.
-2. Build the correct payload (`url`, `resolution`, `format`, etc.).
+2. Build the correct payload (`url`, `resolution`, `format`, …).
 3. Call the skill, get back a public CDN URL.
-4. Inline the image/video into its reply (or attach it as a link).
+4. Inline the image/video into its reply.
 
-If the request would exceed your plan quota, Claude surfaces the API's
+If the request would exceed your plan quota, the assistant surfaces the API's
 `USAGE_LIMIT_EXCEEDED` error message directly so the user knows to upgrade.
 
 ---
@@ -190,11 +271,11 @@ The skill exposes three pseudo-tools. All return **public 24-hour URLs**.
 ```
 
 Returns `{ status: "pending" | "completed" | "error", result?: {...} }`.
-Polled by Claude when `async: true` was used.
+Polled by the assistant when `async: true` was used.
 
 ---
 
-## 6. Common presets Claude uses
+## 6. Common presets
 
 | Intent                                  | Suggested call                                           |
 | --------------------------------------- | -------------------------------------------------------- |
@@ -204,32 +285,27 @@ Polled by Claude when `async: true` was used.
 | Marketing GIF for Twitter               | `format: "gif"`, `scrollMode: "step"`                    |
 | Long-form MP4 walkthrough               | `format: "mp4"`, `scrollMode: "smooth"`, `async: true`   |
 
-Claude picks the closest preset; if you're not happy with the result, just say
-"try again at 2x scale" or "make it full page" and it will re-call.
-
 ---
 
 ## 7. Rate limits & errors
 
 - **10 screenshots / min** and **5 videos / min** per API key.
-- `UNAUTHORIZED` → the key is wrong, revoked, or expired. Re-create it from the
-  dashboard.
+- `UNAUTHORIZED` → key wrong/revoked/expired. Re-create it from the dashboard.
 - `USAGE_LIMIT_EXCEEDED` → plan quota used up. Upgrade at
   <https://websitescreenshot.online/pricing>.
-- `RATE_LIMITED` → Claude will back off and ask the user to retry in a minute.
-- `TIMEOUT` → Claude will retry once with a longer timeout (set
-  `SCREENSHOT_REQUEST_TIMEOUT_MS=420000` for very long async videos).
+- `RATE_LIMITED` → back off and retry in ~1 minute.
+- `TIMEOUT` → retry once with `SCREENSHOT_REQUEST_TIMEOUT_MS=420000`.
 
 ---
 
 ## 8. Updating
 
 ```bash
-cd .claude/skills/websitescreenshot-skill       # or ~/.claude/skills/websitescreenshot-skill
+cd ~/.claude/skills/websitescreenshot-skill   # or wherever you cloned it
 git pull
 ```
 
-Claude Code picks up changes the next time it loads the skill (no restart
+Most AI hosts pick up changes the next time they load the skill (no restart
 needed for content edits).
 
 ---
@@ -237,9 +313,11 @@ needed for content edits).
 ## 9. Uninstalling
 
 ```bash
+# User-scoped
+rm -rf ~/.claude/skills/websitescreenshot-skill   # (or the corresponding path for your tool)
+
+# Project-scoped
 rm -rf .claude/skills/websitescreenshot-skill
-# or, if user-scoped:
-rm -rf ~/.claude/skills/websitescreenshot-skill
 unset SCREENSHOT_API_KEY
 ```
 
